@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkalkAi</title>
+<style>
+  body {
+    background-color: #0b0f17;
+    color: #e8eef5;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 12px;
+  }
+  .top {
+    background: #121926;
+    border: 1px solid #263349;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #00d2c6;
+    margin-bottom: 8px;
+  }
+  button, select, input, textarea {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #334563;
+  }
+  button {
+    background: #1c293d;
+    color: #ffffff;
+    padding: 8px 12px;
+    cursor: pointer;
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  button.active-btn {
+    background: #00d2c6;
+    color: #061214;
+    font-weight: bold;
+  }
+  button.red-btn {
+    background: #b81d33;
+    color: #ffffff;
+    font-weight: bold;
+  }
+  input, textarea {
+    background: #0d131f;
+    color: #ffffff;
+    padding: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+  }
+  .box {
+    background: #121926;
+    border: 1px solid #263349;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .msg {
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+    line-height: 1.4;
+  }
+  .msg-user {
+    background: #6e1220;
+    color: #ffffff;
+  }
+  .msg-ai {
+    background: #182233;
+    border-left: 3px solid #00d2c6;
+    color: #e8eef5;
+  }
+  #settingsBox {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="title">SkalkAi Web</div>
+  <div>
+    <button type="button" id="m_gpt" class="active-btn" onclick="pickModel('gpt-4o-mini', 'ChatGPT', 'm_gpt')">ChatGPT</button>
+    <button type="button" id="m_ds" onclick="pickModel('deepseek-chat', 'DeepSeek', 'm_ds')">DeepSeek</button>
+    <button type="button" id="m_cl" onclick="pickModel('claude-3-5-sonnet-latest', 'Claude', 'm_cl')">Claude</button>
+    <button type="button" id="m_gm" onclick="pickModel('gemini-2.0-flash', 'Gemini', 'm_gm')">Gemini</button>
+    <button type="button" id="m_gc" onclick="pickModel('gigachat', 'GigaChat', 'm_gc')">GigaChat</button>
+    <button type="button" id="toggleSettingsBtn" class="red-btn" onclick="toggleSettings()">API / Ключ</button>
+  </div>
+  <div id="curModelLabel" style="font-size:12px; color:#9fb0c7; margin-top:6px;">Выбрано: ChatGPT</div>
+</div>
+
+<div class="box" id="settingsBox">
+  <div style="font-weight:bold; margin-bottom:6px;">Настройки API</div>
+  <label style="font-size:12px; display:block; margin-bottom:4px;">API URL:</label>
+  <input type="text" id="apiUrlField" value="https://openrouter.ai/api/v1/chat/completions">
+  <label style="font-size:12px; display:block; margin-bottom:4px;">API Key:</label>
+  <input type="password" id="apiKeyField" placeholder="Вставь сюда ключ">
+  <button type="button" class="active-btn" onclick="saveApiSettings()">Сохранить</button>
+  <button type="button" onclick="toggleSettings()">Закрыть</button>
+</div>
+
+<div class="box" id="chatList">
+  <div class="msg msg-ai">Привет! Выбери нейросеть сверху, при необходимости открой «API / Ключ» и напиши сообщение ниже.</div>
+</div>
+
+<div class="box">
+  <textarea id="msgField" rows="2" placeholder="Напиши сообщение..."></textarea>
+  <button type="button" id="sendActionBtn" class="active-btn" onclick="sendChat()">Отправить</button>
+  <button type="button" onclick="clearChatList()">Очистить</button>
+</div>
+
+<script>
+  var chosenModel = "gpt-4o-mini";
+  var chosenName = "ChatGPT";
+  var memUrl = "https://openrouter.ai/api/v1/chat/completions";
+  var memKey = "";
+
+  function pickModel(modelId, label, btnId) {
+    chosenModel = modelId;
+    chosenName = label;
+    var ids = ["m_gpt", "m_ds", "m_cl", "m_gm", "m_gc"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) el.className = "";
+    }
+    var activeEl = document.getElementById(btnId);
+    if (activeEl) activeEl.className = "active-btn";
+    document.getElementById("curModelLabel").innerText = "Выбрано: " + label;
+  }
+
+  function toggleSettings() {
+    var box = document.getElementById("settingsBox");
+    if (box.style.display === "block") {
+      box.style.display = "none";
+    } else {
+      box.style.display = "block";
+    }
+  }
+
+  function saveApiSettings() {
+    memUrl = document.getElementById("apiUrlField").value;
+    memKey = document.getElementById("apiKeyField").value;
+    addLine("msg-ai", "Настройки сохранены для текущей сессии.");
+    document.getElementById("settingsBox").style.display = "none";
+  }
+
+  function addLine(cls, txt) {
+    var chatList = document.getElementById("chatList");
+    var d = document.createElement("div");
+    d.className = "msg " + cls;
+    d.innerText = txt;
+    chatList.appendChild(d);
+  }
+
+  function clearChatList() {
+    document.getElementById("chatList").innerHTML = "";
+    addLine("msg-ai", "Чат очищен.");
+  }
+
+  function sendChat() {
+    var field = document.getElementById("msgField");
+    var text = field.value;
+    if (!text || text.trim() === "") return;
+
+    addLine("msg-user", text);
+    field.value = "";
+
+    if (!memKey || memKey.trim() === "") {
+      addLine("msg-ai", "[" + chosenName + "] Ключ не указан. Нажми «API / Ключ» и введи ключ.");
+      return;
+    }
+
+    var waitLine = document.createElement("div");
+    waitLine.className = "msg msg-ai";
+    waitLine.innerText = "[" + chosenName + "] Отправляю запрос...";
+    document.getElementById("chatList").appendChild(waitLine);
+
+    fetch(memUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + memKey.trim()
+      },
+      body: JSON.stringify({
+        model: chosenModel,
+        messages: [
+          { role: "user", content: text }
+        ]
+      })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data && data.choices && data.choices[0] && data.choices[0].message) {
+        waitLine.innerText = "[" + chosenName + "]
+" + data.choices[0].message.content;
+      } else if (data && data.error && data.error.message) {
+        waitLine.innerText = "Ошибка: " + data.error.message;
+      } else {
+        waitLine.innerText = "Ответ получен без текста.";
+      }
+    })
+    .catch(function(err) {
+      waitLine.innerText = "Ошибка сети: " + err;
+    });
+  }
+</script>
+
+</body>
+</html>
