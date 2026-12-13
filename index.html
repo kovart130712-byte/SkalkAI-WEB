@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07090d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>SkalkAi v5.5</title>
+  <style>
+    :root {
+      --bg-app: #07090d;
+      --bg-win: #0b1017;
+      --bg-sidebar: #090d13;
+      --bg-surface: #111822;
+      --bg-surface-2: #172130;
+      --sculk: #00d2c6;
+      --sculk-glow: rgba(0, 210, 198, 0.24);
+      --sculk-tint: rgba(0, 210, 198, 0.12);
+      --crimson: #b81d33;
+      --crimson-bright: #d9233d;
+      --crimson-glow: rgba(184, 29, 51, 0.35);
+      --text: #e8eef5;
+      --muted: #7f8fa3;
+      --border: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* App Window Shell (looks like a standalone desktop/mobile app inside browser) */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      background: var(--bg-win);
+    }
+
+    /* Title / Top App Bar */
+    .titlebar {
+      height: 48px;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #090d13 0%, #0e1520 50%, #140b11 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .app-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: radial-gradient(circle at 28% 28%, var(--sculk), #06282e 62%, var(--crimson));
+      box-shadow: 0 0 12px var(--sculk-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .app-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-name span {
+      color: var(--sculk);
+    }
+
+    .ver-pill {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(184, 29, 51, 0.22);
+      border: 1px solid rgba(217, 35, 61, 0.45);
+      color: #ff758a;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sculk);
+      box-shadow: 0 0 8px var(--sculk);
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Built-in AI Models Strip (строка встроенных нейросетей) */
+    .models-bar {
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .models-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .models-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .model-chip {
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .model-chip:hover {
+      border-color: rgba(0, 210, 198, 0.5);
+    }
+
+    .model-chip.active {
+      background: var(--sculk-tint);
+      border-color: var(--sculk);
+      color: var(--sculk);
+      box-shadow: 0 0 10px rgba(0, 210, 198, 0.14);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar / Modules Rail */
+    .rail {
+      width: 210px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .rail-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rail-btn:hover {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+
+    .rail-btn.active {
+      background: var(--bg-surface);
+      border-color: var(--border);
+      border-left: 3px solid var(--crimson-bright);
+      color: #fff;
+    }
+
+    .rail-spacer {
+      flex: 1;
+    }
+
+    .rail-action {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .rail-action:hover {
+      border-color: var(--sculk);
+      color: var(--sculk);
+    }
+
+    /* Mobile Module Switcher */
+    .mobile-tabs {
+      display: none;
+      background: #080c12;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .mobile-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .m-tab {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .m-tab.active {
+      background: rgba(184, 29, 51, 0.22);
+      border-color: var(--crimson-bright);
+      color: #fff;
+    }
+
+    /* Main Content Area */
+    .main-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-win);
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Chat Stream */
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bubble {
+      max-width: 84%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #871426, var(--crimson-bright));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble.bot {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--sculk);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble-head {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--sculk);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    /* Bottom Command Input Bar (встроенная строка) */
+    .input-dock {
+      padding: 10px 12px;
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .cmd-input {
+      flex: 1;
+      background: var(--bg-surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 14.5px;
+      resize: none;
+      min-height: 42px;
+      max-height: 120px;
+      outline: none;
+    }
+
+    .cmd-input:focus {
+      border-color: var(--sculk);
+    }
+
+    .send-btn {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 11px;
+      border: none;
+      background: var(--sculk);
+      color: #031517;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Tool Panels (Minecraft & Settings) */
+    .panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .row-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sec:hover {
+      border-color: var(--sculk);
+    }
+
+    .btn-pri {
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: var(--crimson-bright);
+      border: 1px solid var(--crimson-bright);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: var(--bg-win);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--sculk);
+    }
+
+    pre.code-out {
+      background: #05070a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      color: #bfefff;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    @media (max-width: 720px) {
+      .rail {
+        display: none;
+      }
+      .mobile-tabs {
+        display: flex;
+      }
+      .bubble {
+        max-width: 92%;
+      }
+      .status-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- App Header -->
+    <div class="titlebar">
+      <div class="app-id">
+        <div class="app-logo">SK</div>
+        <div class="app-name">Skalk<span>Ai</span></div>
+        <div class="ver-pill">v5.5 WEB</div>
+      </div>
+      <div class="top-bar-right">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="status-text" id="statusText">Готово к запуску</div>
+      </div>
+    </div>
+
+    <!-- Built-in AI Models Row (строка встроенных нейросетей) -->
+    <div class="models-bar" id="modelsBar">
+      <span class="models-label">Нейросети:</span>
+      <button class="model-chip active" data-model="gpt-4o-mini" onclick="selectModel(this)">ChatGPT</button>
+      <button class="model-chip" data-model="deepseek-chat" onclick="selectModel(this)">DeepSeek</button>
+      <button class="model-chip" data-model="claude-3-5-sonnet-latest" onclick="selectModel(this)">Claude</button>
+      <button class="model-chip" data-model="gemini-2.0-flash" onclick="selectModel(this)">Gemini</button>
+      <button class="model-chip" data-model="gigachat" onclick="selectModel(this)">GigaChat</button>
+    </div>
+
+    <!-- Mobile Navigation Tabs -->
+    <div class="mobile-tabs">
+      <button class="m-tab active" data-view="agent" onclick="switchView('agent')">Общий ИИ Агент</button>
+      <button class="m-tab" data-view="mc" onclick="switchView('mc')">Моды для майнкрафт</button>
+      <button class="m-tab" data-view="settings" onclick="switchView('settings')">API / Настройки</button>
+    </div>
+
+    <div class="workspace">
+      <!-- Desktop App Sidebar -->
+      <aside class="rail">
+        <button class="rail-btn active" data-view="agent" onclick="switchView('agent')">
+          <span>Общий ИИ Агент</span>
+        </button>
+        <button class="rail-btn" data-view="mc" onclick="switchView('mc')">
+          <span>Моды для майнкрафт</span>
+        </button>
+        <button class="rail-btn" data-view="settings" onclick="switchView('settings')">
+          <span>API / Настройки</span>
+        </button>
+
+        <div class="rail-spacer"></div>
+        <button class="rail-action" onclick="clearSession()">Очистить сессию</button>
+      </aside>
+
+      <!-- Main App Body -->
+      <div class="main-pane">
+        <!-- View 1: General AI Agent -->
+        <section class="view active" id="view-agent">
+          <div class="chat-stream" id="chatStream"></div>
+          <div class="input-dock">
+            <textarea id="cmdInput" class="cmd-input" rows="1" placeholder="Введите сообщение в SkalkAi..."></textarea>
+            <button id="sendBtn" class="send-btn" onclick="sendPrompt()">Пуск</button>
+          </div>
+        </section>
+
+        <!-- View 2: Minecraft Mods & Skript Helper -->
+        <section class="view" id="view-mc">
+          <div class="panel-scroll">
+            <div class="card">
+              <div class="card-title">Генератор шаблонов Minecraft (1.21.11)</div>
+              <div class="card-desc">
+                Быстрая заготовка скрипта/мода прямо в браузере с возможностью скопировать код и отправить в выбранную нейросеть для доработки.
+              </div>
+              <div class="row-btns">
+                <button class="btn-sec" onclick="fillTemplate('skript')">Шаблон Skript 2.16.2</button>
+                <button class="btn-sec" onclick="fillTemplate('fabric')">Шаблон Fabric 1.21.11</button>
+                <button class="btn-pri" onclick="sendTemplateToAi()">Доработать в чате ИИ</button>
+              </div>
+              <pre class="code-out" id="mcTemplateOut"># SkalkAi Minecraft 1.21.11 Skript Template
+command /sculkblade:
+    trigger:
+        give player netherite sword named "&3&lМеч Хранителя" with lore "&7Тёмная мощь скалка"
+        send "&bВы получили Меч Хранителя!" to player</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: API & Web App Settings -->
+        <section class="view" id="view-settings">
+          <div class="panel-scroll">
+            <div class="card">
+              <div class="card-title">Подключение нейросетей в браузере</div>
+              <div class="card-desc">
+                Так как приложение запущено как сайт, запросы идут напрямую из браузера по указанному API URL и ключу. Данные сохраняются в <b>localStorage</b> текущего устройства.
+              </div>
+              <label style="font-size:12px; color:var(--muted);">API Endpoint URL (OpenAI-совместимый или прокси)</label>
+              <input type="text" id="cfgUrl" placeholder="https://openrouter.ai/api/v1/chat/completions" />
+
+              <label style="font-size:12px; color:var(--muted);">API Key</label>
+              <input type="password" id="cfgKey" placeholder="Введите API-ключ..." />
+
+              <div class="row-btns">
+                <button class="btn-pri" onclick="saveConfig()">Сохранить настройки</button>
+                <button class="btn-sec" onclick="clearConfig()">Сбросить ключ</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatStream = document.getElementById('chatStream');
+    const cmdInput = document.getElementById('cmdInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusText = document.getElementById('statusText');
+
+    let activeModel = 'gpt-4o-mini';
+    let activeModelLabel = 'ChatGPT';
+    let history = [];
+
+    const TEMPLATES = {
+      skript: `# SkalkAi Minecraft 1.21.11 Skript 2.16.2 Template
+command /sculkblade:
+    trigger:
+        give player netherite sword named "&3&lМеч Хранителя" with lore "&7Тёмная мощь скалка"
+        send "&bВы получили Меч Хранителя!" to player`,
+      fabric: `// SkalkAi Fabric 1.21.11 Mod Entrypoint
+package com.skalkai.mod;
+
+import net.fabricmc.api.ModInitializer;
+
+public class SkalkAiMod implements ModInitializer {
+    @Override
+    public void onInitialize() {
+        System.out.println("SkalkAi Fabric 1.21.11 initialized!");
+    }
+}`
+    };
+
+    function selectModel(btn) {
+      document.querySelectorAll('.model-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeModel = btn.dataset.model;
+      activeModelLabel = btn.textContent.trim();
+      statusText.textContent = 'Модель: ' + activeModelLabel;
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+
+      document.querySelectorAll('.rail-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      document.querySelectorAll('.m-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+    }
+
+    function addBubble(role, text, head = '') {
+      const div = document.createElement('div');
+      div.className = 'bubble ' + role;
+      if (head) {
+        const h = document.createElement('div');
+        h.className = 'bubble-head';
+        h.textContent = head;
+        div.appendChild(h);
+      }
+      const content = document.createElement('div');
+      content.textContent = text;
+      div.appendChild(content);
+      chatStream.appendChild(div);
+      chatStream.scrollTop = chatStream.scrollHeight;
+      return content;
+    }
+
+    function clearSession() {
+      history = [];
+      chatStream.innerHTML = '';
+      addBubble('bot', 'Сессия очищена. Выберите нейросеть сверху и введите запрос.', 'SkalkAi v5.5');
+    }
+
+    function fillTemplate(type) {
+      document.getElementById('mcTemplateOut').textContent = TEMPLATES[type] || '';
+    }
+
+    function sendTemplateToAi() {
+      const code = document.getElementById('mcTemplateOut').textContent;
+      switchView('agent');
+      cmdInput.value = 'Улучши и проверь этот код для Minecraft 1.21.11:
+
+' + code;
+      cmdInput.focus();
+    }
+
+    function loadConfig() {
+      document.getElementById('cfgUrl').value =
+        localStorage.getItem('skalkai_api_url') || 'https://openrouter.ai/api/v1/chat/completions';
+      document.getElementById('cfgKey').value =
+        localStorage.getItem('skalkai_api_key') || '';
+    }
+
+    function saveConfig() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const key = document.getElementById('cfgKey').value.trim();
+      localStorage.setItem('skalkai_api_url', url);
+      localStorage.setItem('skalkai_api_key', key);
+      statusText.textContent = key ? 'API подключён' : 'Ключ не задан';
+      addBubble('bot', 'Настройки API сохранены в браузере.', 'Система');
+      switchView('agent');
+    }
+
+    function clearConfig() {
+      localStorage.removeItem('skalkai_api_key');
+      document.getElementById('cfgKey').value = '';
+      statusText.textContent = 'Ключ сброшен';
+    }
+
+    async function sendPrompt() {
+      const text = cmdInput.value.trim();
+      if (!text) return;
+
+      const apiUrl = localStorage.getItem('skalkai_api_url') || 'https://openrouter.ai/api/v1/chat/completions';
+      const apiKey = localStorage.getItem('skalkai_api_key') || '';
+
+      addBubble('user', text);
+      cmdInput.value = '';
+      cmdInput.style.height = '42px';
+
+      if (!apiKey) {
+        addBubble(
+          'bot',
+          'Чтобы нейросеть отвечала с сайта, откройте вкладку «API / Настройки» и укажите API URL и API-ключ.',
+          'SkalkAi • ' + activeModelLabel
+        );
+        return;
+      }
+
+      history.push({ role: 'user', content: text });
+      sendBtn.disabled = true;
+      statusText.textContent = 'Запрос к ' + activeModelLabel + '...';
+      const replyNode = addBubble('bot', 'Обработка запроса...', 'SkalkAi • ' + activeModelLabel);
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + apiKey
+          },
+          body: JSON.stringify({
+            model: activeModel,
+            messages: [
+              {
+                role: 'system',
+                content: 'Ты SkalkAi — многомодельный ассистент. Отвечай чётко, подробно и по делу.'
+              },
+              ...history.slice(-14)
+            ]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || ('HTTP ' + res.status));
+        }
+
+        const answer = data.choices?.[0]?.message?.content || 'Ответ не получен.';
+        replyNode.textContent = answer;
+        history.push({ role: 'assistant', content: answer });
+        statusText.textContent = 'Модель: ' + activeModelLabel;
+      } catch (err) {
+        replyNode.textContent = 'Ошибка соединения: ' + err.message;
+        statusText.textContent = 'Ошибка API';
+      } finally {
+        sendBtn.disabled = false;
+        chatStream.scrollTop = chatStream.scrollHeight;
+      }
+    }
+
+    cmdInput.addEventListener('input', () => {
+      cmdInput.style.height = '42px';
+      cmdInput.style.height = Math.min(cmdInput.scrollHeight, 120) + 'px';
+    });
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendPrompt();
+      }
+    });
+
+    loadConfig();
+    addBubble(
+      'bot',
+      'SkalkAi запущен в режиме веб-приложения. Выберите модель в строке сверху (ChatGPT, DeepSeek, Claude, Gemini, GigaChat) и введите запрос.',
+      'SkalkAi v5.5'
+    );
+  </script>
+</body>
+</html>
