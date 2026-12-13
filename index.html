@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkalkAi</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #090d14;
+      color: #e8eef5;
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 100%;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .panel {
+      background: #111826;
+      border: 1px solid #25334a;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #00d2c6;
+    }
+    .status-badge {
+      font-size: 12px;
+      color: #9fb0c7;
+      background: #0c121d;
+      border: 1px solid #223047;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      appearance: none;
+      -webkit-appearance: none;
+      background: #1b283d;
+      color: #ffffff;
+      border: 1px solid #334869;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    button:hover {
+      background: #243550;
+    }
+    button.is-selected {
+      background: #00d2c6;
+      color: #051316;
+      border-color: #00d2c6;
+    }
+    button.is-red {
+      background: #b81d33;
+      color: #ffffff;
+      border-color: #d9233d;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: #9fb0c7;
+      margin: 8px 0 4px;
+    }
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background: #0b1019;
+      color: #ffffff;
+      border: 1px solid #324666;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 15px;
+      pointer-events: auto;
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    textarea:focus {
+      outline: 2px solid #00d2c6;
+      outline-offset: 1px;
+    }
+    textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .chat-box {
+      background: #0c121c;
+      border: 1px solid #223047;
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 220px;
+      max-height: 420px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .msg-user {
+      background: #6f1221;
+      color: #ffffff;
+    }
+    .msg-bot {
+      background: #162032;
+      border-left: 3px solid #00d2c6;
+      color: #e8eef5;
+    }
+    #settingsPanel {
+      display: none;
+    }
+    #settingsPanel.is-open {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <div class="header-row">
+        <div class="brand-title">SkalkAi</div>
+        <div class="status-badge" id="modelStatus">Нейросеть: ChatGPT</div>
+      </div>
+
+      <div class="btn-group" id="modelButtons">
+        <button type="button" class="is-selected" data-model="gpt-4o-mini" data-label="ChatGPT">ChatGPT</button>
+        <button type="button" data-model="deepseek-chat" data-label="DeepSeek">DeepSeek</button>
+        <button type="button" data-model="claude-3-5-sonnet-latest" data-label="Claude">Claude</button>
+        <button type="button" data-model="gemini-2.0-flash" data-label="Gemini">Gemini</button>
+        <button type="button" data-model="gigachat" data-label="GigaChat">GigaChat</button>
+        <button type="button" class="is-red" id="openSettingsBtn">API / Ключ</button>
+      </div>
+    </div>
+
+    <div class="panel" id="settingsPanel">
+      <div style="font-weight:700; margin-bottom:6px;">Настройки подключения API</div>
+      <label class="field-label" for="endpointInput">API URL</label>
+      <input type="text" id="endpointInput" value="https://openrouter.ai/api/v1/chat/completions" />
+
+      <label class="field-label" for="keyInput">API Key</label>
+      <input type="password" id="keyInput" placeholder="Вставьте ваш API-ключ" />
+
+      <div class="btn-group" style="margin-top:10px;">
+        <button type="button" class="is-selected" id="saveKeyBtn">Сохранить</button>
+        <button type="button" id="closeSettingsBtn">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="chat-box" id="chatBox">
+        <div class="msg msg-bot">Интерфейс SkalkAi готов. Выберите нейросеть выше, при необходимости нажмите «API / Ключ» и отправьте сообщение.</div>
+      </div>
+
+      <label class="field-label" for="promptArea">Сообщение</label>
+      <textarea id="promptArea" placeholder="Напишите ваш запрос..."></textarea>
+
+      <div class="btn-group" style="margin-top:8px;">
+        <button type="button" class="is-selected" id="sendPromptBtn">Отправить</button>
+        <button type="button" id="clearChatBtn">Очистить чат</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var currentModel = "gpt-4o-mini";
+      var currentLabel = "ChatGPT";
+      var apiEndpoint = "https://openrouter.ai/api/v1/chat/completions";
+      var apiKeyValue = "";
+
+      var modelStatus = document.getElementById("modelStatus");
+      var settingsPanel = document.getElementById("settingsPanel");
+      var endpointInput = document.getElementById("endpointInput");
+      var keyInput = document.getElementById("keyInput");
+      var chatBox = document.getElementById("chatBox");
+      var promptArea = document.getElementById("promptArea");
+
+      function appendMsg(kind, text) {
+        var el = document.createElement("div");
+        el.className = "msg " + kind;
+        el.textContent = text;
+        chatBox.appendChild(el);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return el;
+      }
+
+      var modelBtns = document.querySelectorAll("#modelButtons button[data-model]");
+      for (var i = 0; i < modelBtns.length; i++) {
+        modelBtns[i].addEventListener("click", function () {
+          for (var j = 0; j < modelBtns.length; j++) {
+            modelBtns[j].classList.remove("is-selected");
+          }
+          this.classList.add("is-selected");
+          currentModel = this.getAttribute("data-model");
+          currentLabel = this.getAttribute("data-label");
+          modelStatus.textContent = "Нейросеть: " + currentLabel;
+        });
+      }
+
+      document.getElementById("openSettingsBtn").addEventListener("click", function () {
+        settingsPanel.classList.toggle("is-open");
+      });
+
+      document.getElementById("closeSettingsBtn").addEventListener("click", function () {
+        settingsPanel.classList.remove("is-open");
+      });
+
+      document.getElementById("saveKeyBtn").addEventListener("click", function () {
+        apiEndpoint = (endpointInput.value || "").trim() || "https://openrouter.ai/api/v1/chat/completions";
+        apiKeyValue = (keyInput.value || "").trim();
+        settingsPanel.classList.remove("is-open");
+        appendMsg("msg-bot", "Настройки API обновлены.");
+      });
+
+      document.getElementById("clearChatBtn").addEventListener("click", function () {
+        chatBox.innerHTML = "";
+        appendMsg("msg-bot", "Чат очищен.");
+      });
+
+      function doSend() {
+        var text = (promptArea.value || "").trim();
+        if (!text) return;
+
+        appendMsg("msg-user", text);
+        promptArea.value = "";
+
+        if (!apiKeyValue) {
+          appendMsg("msg-bot", "[" + currentLabel + "] API-ключ не задан. Нажмите «API / Ключ» и введите ключ.");
+          return;
+        }
+
+        var pending = appendMsg("msg-bot", "[" + currentLabel + "] Отправка запроса...");
+
+        fetch(apiEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + apiKeyValue
+          },
+          body: JSON.stringify({
+            model: currentModel,
+            messages: [
+              { role: "user", content: text }
+            ]
+          })
+        })
+          .then(function (resp) {
+            return resp.json().then(function (json) {
+              return { ok: resp.ok, status: resp.status, data: json };
+            });
+          })
+          .then(function (resObj) {
+            if (!resObj.ok) {
+              var errMsg = (resObj.data && resObj.data.error && resObj.data.error.message) || ("HTTP " + resObj.status);
+              pending.textContent = "Ошибка API: " + errMsg;
+              return;
+            }
+            var reply = resObj.data && resObj.data.choices && resObj.data.choices[0] && resObj.data.choices[0].message && resObj.data.choices[0].message.content;
+            pending.textContent = "[" + currentLabel + "]
+" + (reply || "Пустой ответ.");
+          })
+          .catch(function (err) {
+            pending.textContent = "Ошибка сети: " + (err && err.message ? err.message : String(err));
+          });
+      }
+
+      document.getElementById("sendPromptBtn").addEventListener("click", doSend);
+    })();
+  </script>
+</body>
+</html>
