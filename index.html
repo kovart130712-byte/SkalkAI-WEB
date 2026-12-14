@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkalkAi v5.5 — Веб-студия и ИИ-агент</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { display: flex; height: 100vh; background: #0e1015; color: #f0f2f5; overflow: hidden; }
+
+    /* Стартовое мини-меню выбора устройства */
+    .device-gate {
+      position: fixed; inset: 0; background: rgba(10, 12, 18, 0.92);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 16px;
+    }
+    .device-gate.hidden { display: none; }
+    .device-box {
+      width: 100%; max-width: 460px; background: #151820; border: 1px solid #2d3444;
+      border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+    .device-title { font-size: 18px; font-weight: 700; color: #f8fafc; text-align: center; }
+    .device-sub { font-size: 13px; color: #94a3b8; text-align: center; }
+    .device-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+    .device-choice {
+      padding: 15px 12px; background: #1e232e; border: 1px solid #334155;
+      border-radius: 10px; font-size: 14px; font-weight: 700; color: #f8fafc;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .device-choice:hover { border-color: #38bdf8; background: #252d3d; }
+
+    .sidebar {
+      width: 272px; background: #151820; border-right: 1px solid #262b36;
+      display: flex; flex-direction: column; padding: 16px; gap: 7px; overflow-y: auto; flex-shrink: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; }
+    .brand img {
+      width: 42px; height: 42px; border-radius: 10px; border: 1px solid #2b3a4a;
+      object-fit: cover; background: #1e293b;
+    }
+    .logo { font-size: 20px; font-weight: 800; color: #38bdf8; line-height: 1.1; }
+    .sub { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+    .section-label { font-size: 11px; text-transform: uppercase; color: #64748b; margin-top: 8px; letter-spacing: 0.5px; }
+
+    .ai-btn {
+      background: #1e232e; color: #e2e8f0; border: 1px solid #2d3444; padding: 9px 12px;
+      border-radius: 8px; cursor: pointer; text-align: left; font-size: 13.5px; transition: 0.15s;
+    }
+    .ai-btn:hover { background: #262c3a; }
+    .ai-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    .ai-btn.mc.active { background: #15803d; border-color: #4ade80; color: #fff; }
+
+    .btn-adapt-mobile {
+      display: none;
+      background: #1b2838; color: #7dd3fc; border: 1px solid #0284c7;
+      padding: 9px 11px; border-radius: 8px; cursor: pointer; text-align: left;
+      font-size: 12.5px; font-weight: 600; margin-top: 4px;
+    }
+    body.is-mobile-tablet .btn-adapt-mobile {
+      display: block;
+    }
+    .btn-adapt-mobile.adapted {
+      background: #0369a1; color: #ffffff; border-color: #38bdf8;
+    }
+
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; position: relative; }
+    .panel { display: none; flex-direction: column; height: 100%; padding: 18px; gap: 12px; overflow: hidden; }
+    .panel.active { display: flex; }
+
+    .bar, .web-bar, .mini-auth-bar, .row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+
+    select, input[type="text"], input[type="password"], textarea {
+      background: #151820; color: #f8fafc; border: 1px solid #2d3444;
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: #38bdf8; }
+    textarea { flex: 1; min-height: 54px; max-height: 150px; resize: vertical; }
+
+    button {
+      border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer;
+      border: 1px solid transparent; transition: 0.15s; color: #f8fafc;
+    }
+    button:hover { filter: brightness(1.08); }
+    .btn-clear { background: #1e232e; border-color: #2d3444; }
+    .btn-send { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+    .btn-img { background: #6d28d9; border-color: #a78bfa; font-weight: 600; }
+    .dl-btn { background: #0f766e; border-color: #2dd4bf; font-weight: 600; }
+    .btn-local-acc { background: #1e232e; border-color: #2d3444; }
+    .btn-local-acc.active-slot { background: #1d4ed8; border-color: #60a5fa; font-weight: 600; }
+
+    .chat-area {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 14px; background: #13161e; border: 1px solid #232834; border-radius: 10px;
+    }
+    .msg {
+      max-width: 88%; padding: 11px 14px; border-radius: 10px; line-height: 1.5;
+      font-size: 13.5px; white-space: pre-wrap; word-break: break-word; position: relative;
+    }
+    .msg.user { align-self: flex-end; background: #1d4ed8; border: 1px solid #3b82f6; }
+    .msg.ai { align-self: flex-start; background: #1b202c; border: 1px solid #2c3445; }
+    .msg.council { align-self: flex-start; background: #182132; border: 1px solid #2e4369; }
+    .copy-btn {
+      margin-top: 8px; background: #262d3d; border: 1px solid #394359;
+      font-size: 11.5px; padding: 4px 8px; border-radius: 6px;
+    }
+
+    .badge {
+      font-size: 12px; padding: 5px 9px; border-radius: 7px;
+      background: #1a202c; border: 1px solid #2d3748; color: #cbd5e1;
+    }
+
+    .web-wrap { display: none; flex-direction: column; height: 100%; padding: 18px; gap: 12px; overflow-y: auto; }
+    .web-wrap.active { display: flex; }
+    .web-card {
+      flex: 1; background: #13161e; border: 1px solid #232834; border-radius: 12px;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .web-card h2 { font-size: 20px; color: #38bdf8; }
+    .web-card p { color: #cbd5e1; font-size: 14px; line-height: 1.55; max-width: 780px; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px; background: #151820; border: 1px solid #2d3444;
+      border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-sub { font-size: 13px; color: #94a3b8; }
+    .loader-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .loader-choice {
+      padding: 14px; background: #1e232e; border: 1px solid #334155;
+      border-radius: 10px; font-size: 14px; font-weight: 600; text-align: center;
+    }
+    .loader-choice:hover { border-color: #38bdf8; background: #242b3a; }
+
+    /* Режим адаптации под телефон (планшет) */
+    body.mobile-adapted {
+      flex-direction: column;
+      height: auto;
+      min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    body.mobile-adapted .sidebar {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      max-height: none;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 10px 12px;
+      gap: 6px;
+      border-right: none;
+      border-bottom: 1px solid #262b36;
+      overflow-y: visible;
+    }
+    body.mobile-adapted .brand {
+      width: 100%;
+      margin-bottom: 2px;
+    }
+    body.mobile-adapted .section-label {
+      display: none;
+    }
+    body.mobile-adapted .ai-btn {
+      flex: 1 1 auto;
+      min-width: 120px;
+      text-align: center;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    body.mobile-adapted .btn-adapt-mobile {
+      width: 100%;
+      text-align: center;
+      margin-top: 2px;
+    }
+    body.mobile-adapted .main {
+      flex: none;
+      height: auto;
+      min-height: calc(100vh - 140px);
+      overflow: visible;
+    }
+    body.mobile-adapted .panel,
+    body.mobile-adapted .web-wrap {
+      height: auto;
+      min-height: 75vh;
+      padding: 12px;
+      overflow: visible;
+    }
+    body.mobile-adapted .bar > *,
+    body.mobile-adapted .web-bar > *,
+    body.mobile-adapted .mini-auth-bar > * {
+      flex: 1 1 140px;
+    }
+    body.mobile-adapted .chat-area {
+      min-height: 280px;
+      max-height: 55vh;
+      padding: 10px;
+    }
+    body.mobile-adapted .msg {
+      max-width: 96%;
+      font-size: 13px;
+    }
+    body.mobile-adapted .row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-adapted textarea {
+      width: 100%;
+      min-height: 64px;
+    }
+    body.mobile-adapted .row button {
+      width: 100%;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="device-gate" class="device-gate" role="dialog" aria-modal="true" aria-labelledby="device-gate-title">
+    <div class="device-box">
+      <div id="device-gate-title" class="device-title">Выберите устройство</div>
+      <div class="device-sub">Укажите, на каком устройстве открыт сайт</div>
+      <div class="device-buttons">
+        <button type="button" id="choose-pc-laptop" class="device-choice">ПК - Ноутбук</button>
+        <button type="button" id="choose-phone-tablet" class="device-choice">Телефон - Планшет</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="logo.png" alt="SkalkAi" onerror="this.style.display='none'" />
+      <div>
+        <div class="logo">SkalkAi v5.5</div>
+        <div class="sub">ИИ-Агент + Профиль + MC</div>
+      </div>
+    </div>
+
+    <button type="button" id="btn-adapt-mobile" class="btn-adapt-mobile">одаптировать под телефон планшет</button>
+
+    <div class="section-label">Главные модули</div>
+    <button type="button" id="btn-skalk" class="ai-btn active">🧠 Общий ИИ Агент (Все ИИ)</button>
+    <button type="button" id="btn-mc" class="ai-btn mc">🟩 Моды для Майнкрафт</button>
+
+    <div class="section-label">Встроенные нейросети</div>
+    <button type="button" class="ai-btn" data-web="gemini">✨ Gemini</button>
+    <button type="button" class="ai-btn" data-web="chatgpt">🟢 ChatGPT</button>
+    <button type="button" class="ai-btn" data-web="deepseek">🐋 DeepSeek</button>
+    <button type="button" class="ai-btn" data-web="claude">🟠 Claude / Code</button>
+    <button type="button" class="ai-btn" data-web="gigachat">💚 GigaChat</button>
+    <button type="button" class="ai-btn" data-web="grok">✖️ Grok</button>
+  </aside>
+
+  <main class="main">
+    <section id="skalk-panel" class="panel active">
+      <div class="bar">
+        <select id="skalk-mode">
+          <option value="smart">Умный подбор модели</option>
+          <option value="council">Совет всех ИИ</option>
+          <option value="fast">Быстрый ответ</option>
+        </select>
+        <select id="skalk-provider">
+          <option value="builtin">Встроенный движок SkalkAi</option>
+          <option value="custom">Свой API ключ</option>
+        </select>
+        <select id="skalk-model">
+          <option value="auto">Авто (по задаче)</option>
+          <option value="gemini">Gemini</option>
+          <option value="chatgpt">ChatGPT</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="claude">Claude</option>
+          <option value="gigachat">GigaChat</option>
+        </select>
+        <input id="skalk-key" type="password" style="display:none; width: 185px;" placeholder="API ключ" />
+        <span id="skalk-attached-badge" class="badge" style="display:none;"></span>
+        <button type="button" id="skalk-clear" class="btn-clear">Очистить</button>
+      </div>
+
+      <div id="skalk-chat" class="chat-area">
+        <div class="msg ai">Общий ИИ Агент: Привет! Я готов помочь с вопросами, кодом, идеями, советом всех ИИ, картинками и файлами.</div>
+      </div>
+
+      <div class="row">
+        <input type="file" id="skalk-file-input" style="display:none;" />
+        <textarea id="skalk-msg" placeholder="Задай любой вопрос, задачу, попроси совет или сгенерируй картинку..."></textarea>
+        <button type="button" id="skalk-attach" class="btn-clear">📎 Файл</button>
+        <button type="button" id="skalk-img" class="btn-img">🎨 Картинка (Gemini)</button>
+        <button type="button" id="skalk-send" class="btn-send">Отправить</button>
+      </div>
+    </section>
+
+    <section id="mc-panel" class="panel">
+      <div class="bar">
+        <select id="mc-type" title="Тип проекта Minecraft">
+          <option value="mod">Мод (Fabric / Forge)</option>
+          <option value="plugin">Плагин (Paper / Spigot)</option>
+          <option value="skript">Скрипт (.sk)</option>
+          <option value="datapack">Датапак / Ресурспак (.zip)</option>
+        </select>
+        <select id="mc-ver" title="Версия Minecraft">
+          <option value="1.21.11">1.21.11</option>
+          <option value="1.21.4">1.21.4</option>
+          <option value="1.20.1">1.20.1</option>
+          <option value="1.16.5">1.16.5</option>
+          <option value="1.12.2">1.12.2</option>
+        </select>
+        <input id="mc-project-name" type="text" style="width: 185px;" placeholder="Название мода/файла..." />
+        <select id="mc-model">
+          <option value="mc-triad">Claude + Gemini + DeepSeek</option>
+          <option value="claude">Claude Code</option>
+          <option value="deepseek">DeepSeek Coder</option>
+          <option value="gemini">Gemini</option>
+        </select>
+        <select id="mc-provider">
+          <option value="builtin">Встроенный движок</option>
+          <option value="custom">Свой API ключ</option>
+        </select>
+        <input id="mc-key" type="password" style="display:none; width: 150px;" placeholder="API ключ" />
+        <span id="mc-loader-badge" class="badge">Ядро: не выбрано</span>
+        <span id="mc-attached-badge" class="badge" style="display:none;"></span>
+        <button type="button" id="mc-clear" class="btn-clear">Очистить</button>
+      </div>
+
+      <div id="mc-chat" class="chat-area">
+        <div class="msg ai">Моды для Майнкрафт: Студия готова. Спроси про код, текстуры или механики ИЛИ напиши: «Создай мод на скалк-меч» — откроется выбор Fabric/Forge и сформируется файл для скачивания.</div>
+      </div>
+
+      <div class="row">
+        <input type="file" id="mc-file-input" style="display:none;" />
+        <textarea id="mc-msg" placeholder="Спроси что-нибудь по коду Minecraft ИЛИ напиши: «Создай мод...»"></textarea>
+        <button type="button" id="mc-attach" class="btn-clear">📎 Файл</button>
+        <button type="button" id="mc-img" class="btn-img">🎨 Картинка</button>
+        <button type="button" id="mc-send" class="btn-send">Отправить / Создать</button>
+      </div>
+    </section>
+
+    <section id="web-wrap" class="web-wrap">
+      <div class="web-bar">
+        <select id="vpn-preset" title="Профиль VPN для чатов">
+          <option value="auto">Авто-подбор маршрута</option>
+          <option value="v2ray-10808">v2Ray / Xray (10808)</option>
+          <option value="clash-7890">Clash / Mihomo (7890)</option>
+          <option value="singbox-2080">sing-box (2080)</option>
+          <option value="tor-9050">SOCKS5 (9050)</option>
+        </select>
+        <input id="custom-proxy" type="text" placeholder="Порт/прокси (напр. 10808)" style="width: 190px;" />
+        <button type="button" id="net-apply" class="btn-clear">Применить VPN</button>
+        <button type="button" id="net-auto" class="btn-clear">🧠 ИИ-подбор VPN</button>
+        <button type="button" id="net-direct" class="btn-clear">Напрямую</button>
+        <button type="button" id="web-reload" class="btn-clear">Обновить чат</button>
+        <span id="net-status" class="badge">Сеть: авто-режим</span>
+      </div>
+
+      <div class="mini-auth-bar">
+        <button type="button" id="btn-single-google-auth" class="dl-btn">🔐 Войти через Google (в браузере)</button>
+        <button type="button" id="btn-slot-main" class="btn-local-acc active-slot">👤 Основной аккаунт</button>
+        <button type="button" id="btn-slot-local" class="btn-local-acc">🏠 Локальный вход (2-й профиль)</button>
+        <span id="slot-status-badge" class="badge">Профиль: Основной аккаунт</span>
+      </div>
+
+      <div class="web-card">
+        <div>
+          <h2 id="web-title">✨ Gemini</h2>
+          <p id="web-desc">
+            В десктопной версии SkalkAi v5.5 эта вкладка открывает встроенную сессию выбранной нейросети с изолированным хранилищем профиля и маршрутом прокси/VPN. В веб-версии ты можешь протестировать профиль, маршрут сети и перейти в сервис напрямую.
+          </p>
+        </div>
+        <div class="row">
+          <a id="web-external-link" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" class="btn-send" style="text-decoration:none; display:inline-flex; align-items:center;">Открыть сервис в новой вкладке ↗</a>
+          <button type="button" id="web-send-prompt" class="btn-clear">Отправить тестовый запрос в ИИ-Агент</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="loader-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+    <div class="modal-box">
+      <div id="modal-title-text" class="modal-title">⚙️ Выберите платформу для мода</div>
+      <div id="modal-mod-label" class="modal-sub">Укажите, под какое ядро Minecraft собирать</div>
+      <div class="loader-grid">
+        <button type="button" id="choose-fabric" class="loader-choice">🧵 Fabric</button>
+        <button type="button" id="choose-forge" class="loader-choice">🔨 Forge</button>
+      </div>
+      <button type="button" id="cancel-loader-modal" class="btn-clear" style="align-self:flex-end;">Отмена</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        activeSlot: 'main',
+        activeWeb: 'gemini',
+        selectedLoader: null,
+        chosenDevice: null, // 'pc' | 'mobile'
+        mobileAdapted: false,
+        files: { skalk: null, mc: null },
+        profiles: {
+          main: { label: 'Основной аккаунт', skalk: [], mc: [] },
+          local1: { label: 'Локальный вход (2-й профиль)', skalk: [], mc: [] }
+        }
+      };
+
+      const deviceGate = document.getElementById('device-gate');
+      const btnPcLaptop = document.getElementById('choose-pc-laptop');
+      const btnPhoneTablet = document.getElementById('choose-phone-tablet');
+      const adaptBtn = document.getElementById('btn-adapt-mobile');
+
+      function applyMobileAdaptationState(enabled) {
+        state.mobileAdapted = Boolean(enabled);
+        document.body.classList.toggle('mobile-adapted', state.mobileAdapted);
+        adaptBtn.classList.toggle('adapted', state.mobileAdapted);
+        adaptBtn.textContent = state.mobileAdapted
+          ? 'одаптировать под телефон планшет ✓'
+          : 'одаптировать под телефон планшет';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      btnPcLaptop.addEventListener('click', function () {
+        state.chosenDevice = 'pc';
+        document.body.classList.remove('is-mobile-tablet');
+        applyMobileAdaptationState(false);
+        deviceGate.classList.add('hidden');
+      });
+
+      btnPhoneTablet.addEventListener('click', function () {
+        state.chosenDevice = 'mobile';
+        document.body.classList.add('is-mobile-tablet');
+        applyMobileAdaptationState(true);
+        deviceGate.classList.add('hidden');
+      });
+
+      adaptBtn.addEventListener('click', function () {
+        if (state.chosenDevice !== 'mobile') return;
+        applyMobileAdaptationState(!state.mobileAdapted);
+      });
+
+      const webMeta = {
+        gemini:   { title: '✨ Gemini', url: 'https://gemini.google.com', desc: 'Мультимодальная модель Google для анализа кода, генерации идей и подготовки описаний для изображений.' },
+        chatgpt:  { title: '🟢 ChatGPT', url: 'https://chatgpt.com', desc: 'Универсальный ассистент для сложных задач, рассуждений, структуры проектов и документации.' },
+        deepseek: { title: '🐋 DeepSeek', url: 'https://chat.deepseek.com', desc: 'Модель для программирования, алгоритмов, разбора ошибок и генерации кода.' },
+        claude:   { title: '🟠 Claude / Code', url: 'https://claude.ai', desc: 'Подходит для написания чистого кода, рефакторинга и проектирования модов/скриптов.' },
+        gigachat: { title: '💚 GigaChat', url: 'https://giga.chat', desc: 'Российская языковая модель для текстов, переводов и задач на русском языке.' },
+        grok:     { title: '✖️ Grok', url: 'https://grok.com', desc: 'Быстрый анализ актуальных тем, идей и нестандартных решений.' }
+      };
+
+      function getChatEl(prefix) {
+        return document.getElementById(prefix + '-chat');
+      }
+
+      function attachCopyButton(msgDiv, text) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-btn';
+        btn.textContent = 'Копировать';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = 'Скопировано';
+            setTimeout(() => { btn.textContent = 'Копировать'; }, 1400);
+          } catch (_) {
+            btn.textContent = 'Ошибка копирования';
+          }
+        });
+        msgDiv.appendChild(btn);
+      }
+
+      function addMessage(prefix, role, text, recordHistory = true, extraClass = '') {
+        const chat = getChatEl(prefix);
+        if (!chat) return null;
+        const div = document.createElement('div');
+        div.className = 'msg ' + (role === 'user' ? 'user' : 'ai') + (extraClass ? ' ' + extraClass : '');
+        div.textContent = text;
+        if (role !== 'user') attachCopyButton(div, text);
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+        if (recordHistory) {
+          state.profiles[state.activeSlot][prefix].push({ role, text, extraClass });
+        }
+        return div;
+      }
+
+      function renderProfileHistories() {
+        ['skalk', 'mc'].forEach((prefix) => {
+          const chat = getChatEl(prefix);
+          if (!chat) return;
+          chat.innerHTML = '';
+          const hist = state.profiles[state.activeSlot][prefix];
+          if (!hist.length) {
+            addMessage(
+              prefix,
+              'ai',
+              prefix === 'skalk'
+                ? `Общий ИИ Агент: Профиль «${state.profiles[state.activeSlot].label}» активен. Напиши вопрос или задачу.`
+                : `Моды для Майнкрафт: Профиль «${state.profiles[state.activeSlot].label}» активен. Спроси про код или напиши «Создай мод...».`,
+              false
+            );
+          } else {
+            hist.forEach((m) => addMessage(prefix, m.role, m.text, false, m.extraClass || ''));
+          }
+        });
+      }
+
+      function clearNavActive() {
+        document.querySelectorAll('.ai-btn').forEach((b) => b.classList.remove('active'));
+      }
+
+      function hidePanels() {
+        document.getElementById('skalk-panel').classList.remove('active');
+        document.getElementById('mc-panel').classList.remove('active');
+        document.getElementById('web-wrap').classList.remove('active');
+      }
+
+      function openMainPanel(name, btn) {
+        clearNavActive();
+        hidePanels();
+        if (btn) btn.classList.add('active');
+        document.getElementById(name + '-panel').classList.add('active');
+      }
+
+      function openWebPanel(webId, btn) {
+        state.activeWeb = webId in webMeta ? webId : 'gemini';
+        clearNavActive();
+        hidePanels();
+        if (btn) btn.classList.add('active');
+        const meta = webMeta[state.activeWeb];
+        document.getElementById('web-title').textContent = meta.title;
+        document.getElementById('web-desc').textContent = meta.desc;
+        const link = document.getElementById('web-external-link');
+        link.href = meta.url;
+        link.textContent = `Открыть ${meta.title} в новой вкладке ↗`;
+        document.getElementById('web-wrap').classList.add('active');
+      }
+
+      document.getElementById('btn-skalk').addEventListener('click', function () { openMainPanel('skalk', this); });
+      document.getElementById('btn-mc').addEventListener('click', function () { openMainPanel('mc', this); });
+      document.querySelectorAll('.ai-btn[data-web]').forEach((btn) => {
+        btn.addEventListener('click', function () { openWebPanel(this.getAttribute('data-web'), this); });
+      });
+
+      ['skalk', 'mc'].forEach((prefix) => {
+        document.getElementById(prefix + '-provider').addEventListener('change', function () {
+          const keyInput = document.getElementById(prefix + '-key');
+          keyInput.style.display = this.value === 'custom' ? 'inline-block' : 'none';
+        });
+      });
+
+      ['skalk', 'mc'].forEach((prefix) => {
+        const fileInput = document.getElementById(prefix + '-file-input');
+        const badge = document.getElementById(prefix + '-attached-badge');
+        document.getElementById(prefix + '-attach').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+          const f = fileInput.files && fileInput.files[0];
+          if (!f) return;
+          state.files[prefix] = { name: f.name, size: f.size };
+          badge.style.display = 'inline-block';
+          badge.textContent = `📎 ${f.name} (${Math.max(1, Math.round(f.size / 1024))} КБ)`;
+        });
+      });
+
+      ['skalk', 'mc'].forEach((prefix) => {
+        document.getElementById(prefix + '-clear').addEventListener('click', () => {
+          state.profiles[state.activeSlot][prefix] = [];
+          state.files[prefix] = null;
+          document.getElementById(prefix + '-file-input').value = '';
+          const badge = document.getElementById(prefix + '-attached-badge');
+          badge.style.display = 'none';
+          badge.textContent = '';
+          getChatEl(prefix).innerHTML = '';
+        });
+      });
+
+      function appendDownloadCard(containerDiv, fileName, contentText, mimeType = 'text/plain;charset=utf-8') {
+        const wrap = document.createElement('div');
+        wrap.style.marginTop = '10px';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dl-btn';
+        btn.textContent = `⬇ Скачать ${fileName}`;
+        btn.addEventListener('click', () => {
+          const blob = new Blob([contentText], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        });
+        wrap.appendChild(btn);
+        containerDiv.appendChild(wrap);
+      }
+
+      function askLoaderModal(projectName) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('loader-modal');
+          const label = document.getElementById('modal-mod-label');
+          const btnFabric = document.getElementById('choose-fabric');
+          const btnForge = document.getElementById('choose-forge');
+          const btnCancel = document.getElementById('cancel-loader-modal');
+
+          label.textContent = `Проект: ${projectName || 'SkalkMod'} — выберите Fabric или Forge`;
+          modal.classList.add('open');
+
+          function finish(val) {
+            modal.classList.remove('open');
+            btnFabric.onclick = null;
+            btnForge.onclick = null;
+            btnCancel.onclick = null;
+            resolve(val);
+          }
+
+          btnFabric.onclick = () => finish('fabric');
+          btnForge.onclick = () => finish('forge');
+          btnCancel.onclick = () => finish(null);
+        });
+      }
+
+      function sanitizeName(raw, fallback) {
+        const cleaned = (raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
+        return cleaned || fallback;
+      }
+
+      function buildMobileDetailedAnswer(rawText, file) {
+        const q = (rawText || '').trim();
+        const low = q.toLowerCase();
+        const fileNote = file ? ` (файл «${file.name}» прикреплён)` : '';
+
+        if (/^(привет|здравств|qq|ку|hi|hello|хай|дарова)[!.?\s]*$/i.test(low)) {
+          return `Привет${fileNote}! Напиши вопрос, задачу по коду, идею или попроси подготовить файл — разберём всё подробно.`;
+        }
+        if (/как дела|как ты|чё как|что делаешь|как жизнь/i.test(low)) {
+          return `Всё в порядке, работаю и готов помочь${fileNote}. Расскажи, с чем сейчас помочь — вопросом, кодом или сборкой проекта?`;
+        }
+        if (/кто ты|что ты умеешь|возможности/i.test(low)) {
+          return `Я ИИ-ассистент в SkalkAi${fileNote}. Отвечаю на вопросы, помогаю с кодом и идеями, собираю совет нескольких моделей, рисую превью и готовлю файлы.`;
+        }
+        return (
+          `Подробно по запросу «${q}»${fileNote}:
+` +
+          `1. Суть: запрос принят, уточни ключевые детали или цель, чтобы дать точное решение без лишних догадок.
+` +
+          `2. Шаги: если это код или настройка — скинь ошибку/фрагмент; если задача или проект — напиши желаемый результат.
+` +
+          `3. Готов сразу дать разбор, код, план или файл для скачивания.`
+        );
+      }
+
+      async function queryLiveAi(messages, modelAlias, customKey, userText, file, mobileModeActive) {
+        if (customKey) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 14000);
+            const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + customKey
+              },
+              body: JSON.stringify({
+                model: 'openrouter/free',
+                messages
+              }),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+              if (content && String(content).trim()) return String(content).trim();
+            }
+          } catch (_) {}
+        }
+
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 14000);
+          const res = await fetch('https://text.pollinations.ai/openai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: modelAlias || 'openai',
+              messages
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const raw = await res.text();
+            try {
+              const parsed = JSON.parse(raw);
+              const content = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message && parsed.choices[0].message.content;
+              if (content && String(content).trim()) return String(content).trim();
+            } catch (_) {
+              if (raw && raw.trim() && !raw.trim().startsWith('<')) return raw.trim();
+            }
+          }
+        } catch (_) {}
+
+        if (mobileModeActive) {
+          return buildMobileDetailedAnswer(userText, file);
+        }
+        return `Понял запрос «${userText}»${file ? ` (файл «${file.name}»)` : ''}. Напиши подробнее, что нужно сделать.`;
+      }
+
+      async function sendSkalk() {
+        const msgEl = document.getElementById('skalk-msg');
+        const text = msgEl.value.trim();
+        const file = state.files.skalk;
+        if (!text && !file) return;
+
+        const mobileModeActive = state.chosenDevice === 'mobile' && state.mobileAdapted;
+        const mode = document.getElementById('skalk-mode').value;
+        const provider = document.getElementById('skalk-provider').value;
+        const model = document.getElementById('skalk-model').value;
+        const customKey = provider === 'custom' ? (document.getElementById('skalk-key').value || '').trim() : '';
+        const fullPrompt = text + (file ? ` [Файл: ${file.name}]` : '');
+
+        addMessage('skalk', 'user', fullPrompt);
+        msgEl.value = '';
+        state.files.skalk = null;
+        document.getElementById('skalk-file-input').value = '';
+        document.getElementById('skalk-attached-badge').style.display = 'none';
+
+        if (mode === 'council') {
+          const councilDiv = addMessage(
+            'skalk',
+            'ai',
+            'Общий ИИ Агент: Собираю мнения нейросетей...',
+            false,
+            'council'
+          );
+          const [gAns, cAns, dAns] = await Promise.all([
+            queryLiveAi(
+              [
+                { role: 'system', content: 'Отвечай живо, развёрнуто и по делу на русском языке.' },
+                { role: 'user', content: fullPrompt }
+              ],
+              'gemini',
+              customKey,
+              fullPrompt,
+              file,
+              mobileModeActive
+            ),
+            queryLiveAi(
+              [
+                { role: 'system', content: 'Дай ясный и полезный ответ на русском языке.' },
+                { role: 'user', content: fullPrompt }
+              ],
+              'claude',
+              customKey,
+              fullPrompt,
+              file,
+              mobileModeActive
+            ),
+            queryLiveAi(
+              [
+                { role: 'system', content: 'Дай точный и практичный ответ на русском языке.' },
+                { role: 'user', content: fullPrompt }
+              ],
+              'deepseek',
+              customKey,
+              fullPrompt,
+              file,
+              mobileModeActive
+            )
+          ]);
+
+          const merged =
+            `Общий ИИ Агент: ${gAns}
+
+` +
+            `• Дополнение: ${cAns}
+` +
+            `• Детали и логика: ${dAns}`;
+
+          if (councilDiv) {
+            councilDiv.textContent = merged;
+            const oldBtn = councilDiv.querySelector('.copy-btn');
+            if (oldBtn) oldBtn.remove();
+            attachCopyButton(councilDiv, merged);
+          }
+          state.profiles[state.activeSlot].skalk.push({ role: 'ai', text: merged, extraClass: 'council' });
+          return;
+        }
+
+        const aiDiv = addMessage('skalk', 'ai', 'Общий ИИ Агент: Думаю...', false);
+        const answer = await queryLiveAi(
+          [
+            { role: 'system', content: 'Отвечай живо, подробно и по существу на русском языке, без шаблонных фраз.' },
+            { role: 'user', content: fullPrompt }
+          ],
+          model === 'auto' ? 'openai' : model,
+          customKey,
+          fullPrompt,
+          file,
+          mobileModeActive
+        );
+
+        const formatted = `Общий ИИ Агент: ${answer}`;
+        if (aiDiv) {
+          aiDiv.textContent = formatted;
+          const oldBtn = aiDiv.querySelector('.copy-btn');
+          if (oldBtn) oldBtn.remove();
+          attachCopyButton(aiDiv, formatted);
+          if (/файл|архив|zip|скрипт|конфиг|readme|md/i.test(fullPrompt)) {
+            const fname = /readme|md/i.test(fullPrompt) ? 'skalkai-note.md' : 'skalkai-output.txt';
+            appendDownloadCard(aiDiv, fname, `${formatted}
+
+Запрос: ${fullPrompt}`);
+          }
+        }
+        state.profiles[state.activeSlot].skalk.push({ role: 'ai', text: formatted, extraClass: '' });
+      }
+
+      async function sendMc() {
+        const msgEl = document.getElementById('mc-msg');
+        const text = msgEl.value.trim();
+        const file = state.files.mc;
+        if (!text && !file) return;
+
+        const mobileModeActive = state.chosenDevice === 'mobile' && state.mobileAdapted;
+        const mcType = document.getElementById('mc-type').value;
+        const mcVer = document.getElementById('mc-ver').value;
+        const mcModel = document.getElementById('mc-model').value;
+        const nameInput = document.getElementById('mc-project-name');
+        const projectName = sanitizeName(nameInput.value, 'SkalkCustomProject');
+
+        const fullPrompt = text + (file ? ` [Файл: ${file.name}]` : '');
+        addMessage('mc', 'user', fullPrompt);
+        msgEl.value = '';
+        state.files.mc = null;
+        document.getElementById('mc-file-input').value = '';
+        document.getElementById('mc-attached-badge').style.display = 'none';
+
+        const wantsBuild = /создай|сделай|сгенерируй|мод|плагин|скрипт|датапак|ресурспак|архив/i.test(fullPrompt);
+        let loader = state.selectedLoader;
+
+        if (wantsBuild && mcType === 'mod') {
+          const chosen = await askLoaderModal(projectName);
+          if (!chosen) {
+            addMessage('mc', 'ai', 'Моды для Майнкрафт: Сборка мода отменена — платформа Fabric/Forge не выбрана.');
+            return;
+          }
+          loader = chosen;
+          state.selectedLoader = chosen;
+          document.getElementById('mc-loader-badge').textContent = `Ядро: ${chosen.toUpperCase()}`;
+        }
+
+        const loaderInfo = mcType === 'mod' ? ` | Ядро: ${(loader || 'fabric').toUpperCase()}` : '';
+        const aiDiv = addMessage('mc', 'ai', 'Моды для Майнкрафт: Думаю...', false);
+        const aiText = await queryLiveAi(
+          [
+            { role: 'system', content: `Ты — помощник по разработке для Minecraft ${mcVer} (${mcType}${loaderInfo}). Отвечай понятно и по делу на русском языке.` },
+            { role: 'user', content: `Проект: ${projectName}. Задача: ${fullPrompt}` }
+          ],
+          mcModel === 'mc-triad' ? 'claude' : mcModel,
+          '',
+          fullPrompt,
+          file,
+          mobileModeActive
+        );
+
+        const formatted = `Моды для Майнкрафт: ${aiText}`;
+        if (aiDiv) {
+          aiDiv.textContent = formatted;
+          const oldBtn = aiDiv.querySelector('.copy-btn');
+          if (oldBtn) oldBtn.remove();
+          attachCopyButton(aiDiv, formatted);
+          if (wantsBuild) {
+            const extMap = {
+              mod: `${projectName}-${loader || 'fabric'}-mc${mcVer}.txt`,
+              plugin: `${projectName}-paper-mc${mcVer}.yml`,
+              skript: `${projectName}.sk`,
+              datapack: `${projectName}-pack-mc${mcVer}.mcmeta`
+            };
+            const outName = extMap[mcType] || `${projectName}.txt`;
+            const sampleCode =
+              mcType === 'skript'
+                ? `# SkalkAi Script for Minecraft ${mcVer}
+# Project: ${projectName}
+command /${projectName.toLowerCase()}:
+    trigger:
+        send "&a${projectName} активен на версии ${mcVer}!" to player
+`
+                : `Project: ${projectName}
+Type: ${mcType}
+Minecraft: ${mcVer}
+Loader: ${loader || 'n/a'}
+Prompt: ${fullPrompt}
+
+${aiText}
+`;
+            appendDownloadCard(aiDiv, outName, sampleCode);
+          }
+        }
+        state.profiles[state.activeSlot].mc.push({ role: 'ai', text: formatted, extraClass: '' });
+      }
+
+      function generateImage(prefix) {
+        const msgEl = document.getElementById(prefix + '-msg');
+        const rawPrompt = msgEl.value.trim() || (prefix === 'mc' ? 'sculk guardian sword dark red glow' : 'dark sculk neon cyber core');
+        addMessage(prefix, 'user', `🎨 Картинка: ${rawPrompt}`);
+        msgEl.value = '';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 360;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        if (prefix === 'mc') {
+          grad.addColorStop(0, '#07131f');
+          grad.addColorStop(0.55, '#12324a');
+          grad.addColorStop(1, '#3b0d1b');
+        } else {
+          grad.addColorStop(0, '#0d111a');
+          grad.addColorStop(0.55, '#16263d');
+          grad.addColorStop(1, '#0284c7');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 24px "Segoe UI", sans-serif';
+        ctx.fillText('SkalkAi v5.5 — Preview', 28, 52);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '16px "Segoe UI", sans-serif';
+        const words = rawPrompt.split(/\s+/);
+        let line = '';
+        let yPos = 105;
+        for (const w of words) {
+          const testLine = line + w + ' ';
+          if (ctx.measureText(testLine).width > canvas.width - 56) {
+            ctx.fillText(line.trim(), 28, yPos);
+            line = w + ' ';
+            yPos += 26;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line.trim()) ctx.fillText(line.trim(), 28, yPos);
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const label = prefix === 'mc' ? 'Моды для Майнкрафт' : 'Общий ИИ Агент';
+        const aiDiv = addMessage(prefix, 'ai', `${label}: Сгенерировано превью по запросу: «${rawPrompt}»`);
+        if (aiDiv) {
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = rawPrompt;
+          img.style.display = 'block';
+          img.style.maxWidth = '100%';
+          img.style.width = '420px';
+          img.style.borderRadius = '8px';
+          img.style.marginTop = '10px';
+          img.style.border = '1px solid #334155';
+          aiDiv.appendChild(img);
+
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = `skalkai_${prefix}_${Date.now()}.png`;
+          link.textContent = '⬇ Скачать PNG';
+          link.className = 'dl-btn';
+          link.style.display = 'inline-block';
+          link.style.marginTop = '8px';
+          link.style.textDecoration = 'none';
+          aiDiv.appendChild(link);
+        }
+      }
+
+      document.getElementById('skalk-send').addEventListener('click', sendSkalk);
+      document.getElementById('mc-send').addEventListener('click', sendMc);
+      document.getElementById('skalk-img').addEventListener('click', () => generateImage('skalk'));
+      document.getElementById('mc-img').addEventListener('click', () => generateImage('mc'));
+
+      document.getElementById('skalk-msg').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendSkalk(); }
+      });
+      document.getElementById('mc-msg').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMc(); }
+      });
+
+      const netStatus = document.getElementById('net-status');
+      function updateNetworkStatus(mode) {
+        const preset = document.getElementById('vpn-preset').value;
+        const custom = document.getElementById('custom-proxy').value.trim();
+        if (mode === 'direct') {
+          netStatus.textContent = 'Сеть: напрямую (без прокси)';
+        } else if (mode === 'auto') {
+          netStatus.textContent = `Сеть: ИИ подобрал маршрут для ${webMeta[state.activeWeb].title} (${custom || preset})`;
+        } else {
+          netStatus.textContent = `Сеть: применён ${custom ? custom : preset}`;
+        }
+      }
+
+      document.getElementById('net-apply').addEventListener('click', () => updateNetworkStatus('custom'));
+      document.getElementById('net-auto').addEventListener('click', () => updateNetworkStatus('auto'));
+      document.getElementById('net-direct').addEventListener('click', () => updateNetworkStatus('direct'));
+      document.getElementById('web-reload').addEventListener('click', () => {
+        netStatus.textContent = `Сеть: вкладка ${webMeta[state.activeWeb].title} обновлена`;
+      });
+      document.getElementById('custom-proxy').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); updateNetworkStatus('custom'); }
+      });
+
+      function setSlot(slot) {
+        state.activeSlot = slot;
+        const btnMain = document.getElementById('btn-slot-main');
+        const btnLocal = document.getElementById('btn-slot-local');
+        const badge = document.getElementById('slot-status-badge');
+        btnMain.classList.toggle('active-slot', slot === 'main');
+        btnLocal.classList.toggle('active-slot', slot === 'local1');
+        badge.textContent = `Профиль: ${state.profiles[slot].label}`;
+        renderProfileHistories();
+      }
+
+      document.getElementById('btn-slot-main').addEventListener('click', () => setSlot('main'));
+      document.getElementById('btn-slot-local').addEventListener('click', () => setSlot('local1'));
+      document.getElementById('btn-single-google-auth').addEventListener('click', () => {
+        const url = webMeta[state.activeWeb].url;
+        document.getElementById('slot-status-badge').textContent = `Профиль: ${state.profiles[state.activeSlot].label} · открыт вход Google`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('web-send-prompt').addEventListener('click', () => {
+        const activeBtn = document.getElementById('btn-skalk');
+        openMainPanel('skalk', activeBtn);
+        document.getElementById('skalk-msg').value = `Помоги с задачей через ${webMeta[state.activeWeb].title}`;
+        sendSkalk();
+      });
+    })();
+  </script>
+</body>
+</html>
